@@ -448,21 +448,15 @@ td{background:rgba(255,255,255,.018);vertical-align:top}
 </div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {
-  getFirestore, collection, getDocs, query, orderBy,
-  doc, getDoc, runTransaction, serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-const firebaseConfig = {
-  apiKey:"AIzaSyDjswYVR2ijJLil3hnHlzqN9LMW5VHVg4",
-  authDomain:"tyneceploh.firebaseapp.com",
-  projectId:"tyneceploh"
-};
-
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-
+const EMERGENCY_API="https://tyneceploh-emergency-records-api.www-sandicarrew.workers.dev";
+let emergencyAccessKey=sessionStorage.getItem("tefEmergencyKey")||"";
+async function emergencyApi(path,options={}){
+ const key=emergencyAccessKey||document.getElementById("emergencyAccessKey")?.value.trim()||"";
+ if(!key)throw new Error("Enter the Cloudflare emergency access key in the header.");
+ const res=await fetch(EMERGENCY_API+path,{...options,headers:{"Content-Type":"application/json","X-Admin-Key":key,...(options.headers||{})}});
+ const data=await res.json().catch(()=>({error:"Invalid Cloudflare response"}));
+ if(!res.ok)throw new Error(data.error||"Cloudflare request failed");return data;
+}
 const PERIODS = [
   "1st Period","2nd Period","3rd Period","Semester Exam",
   "4th Period","5th Period","6th Period","Final Exam"
@@ -1083,7 +1077,7 @@ async function boot(){
   $("emergencyAccessKey").value=emergencyAccessKey;
   $("emergencyAccessKey").addEventListener("change",()=>{emergencyAccessKey=$("emergencyAccessKey").value.trim();sessionStorage.setItem("tefEmergencyKey",emergencyAccessKey);});
 
-  setLoading(true,"Starting Academic Report Management...","Loading approved grade sheets and finalized reports.");
+  setLoading(true,"Starting Emergency Academic Report Management...","Loading approved grade sheets and finalized reports.");
   try{
     await Promise.all([loadGrades(),loadReports()]);
     showBanner("info","Ready.","Select a report type and class. The record will include students with available fully approved grades; missing students or periods will not block creation.");
