@@ -537,18 +537,6 @@ function scoreColorClass(score){
   return Number(score) >= 70 ? "score-blue" : "score-red";
 }
 
-function calculateGrade(score){
-  const s = Number(score);
-  if(s >= 95) return "A+";
-  if(s >= 90) return "A";
-  if(s >= 85) return "B+";
-  if(s >= 80) return "B";
-  if(s >= 75) return "C+";
-  if(s >= 70) return "C";
-  if(s >= 60) return "D";
-  return "F";
-}
-
 function getStatus(score){
   return Number(score) >= 70 ? "Pass" : "Fail";
 }
