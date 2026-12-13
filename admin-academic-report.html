@@ -1082,99 +1082,44 @@ function validateAndBuild(meta){
   if(meta.type==="period" && !meta.period) return {error:"Select a period."};
   if(meta.type==="semester" && !meta.semester) return {error:"Select a semester."};
 
+  // Build from available fully approved grades. Missing students or periods do not block the record.
   const approved=getApprovedSheets().filter(s=>
-    normalizeClass(s.class)===normalizeClass(meta.className) &&
+    normalizeClass(s.className || s.class)===normalizeClass(meta.className) &&
     periods.includes(String(s.period||"").trim())
   );
-
-  if(!approved.length){
-    return {error:`No fully approved grade sheets were found for ${meta.className}.`};
-  }
+  if(!approved.length) return {error:"No fully approved grade sheets were found for this class in the selected period(s)."};
 
   const groups=getStudentGroups(approved);
-  const incomplete=[];
-  const complete=[];
-
-  groups.forEach(student=>{
-    const present=[...new Set(student.sheets.map(s=>String(s.period||"").trim()))];
-    const missing=periods.filter(p=>!present.includes(p));
-    if(missing.length) incomplete.push({
-      name:student.studentName,
-      id:student.studentId,
-      missing
-    });
-    else complete.push(student);
-  });
-
-  if(!complete.length){
-    return {
-      error:"No student has a complete set of fully approved data for this report.",
-      detail:`Required: ${periods.join(", ")}`
-    };
-  }
-
-  /*
-    Strict completeness rule:
-    We do not create a report if a student represented in the selected
-    approved sheets is missing a required period. This prevents partial
-    rankings/honor lists from becoming official academic data.
-  */
-  if(incomplete.length){
-    const sample=incomplete.slice(0,5)
-      .map(x=>`${x.name}${x.id?` (${x.id})`:""} — missing ${x.missing.join(", ")}`)
-      .join(" | ");
-
-    return {
-      error:`Report blocked: ${incomplete.length} student${incomplete.length===1?"":"s"} have incomplete approved data.`,
-      detail:sample + (incomplete.length>5 ? ` + ${incomplete.length-5} more.`:"")
-    };
-  }
-
   const students=[];
-  for(const student of complete){
+  for(const student of groups){
     const result=buildStudentReport(student,student.sheets,meta);
     if(result) students.push(result);
   }
-
   if(!students.length) return {error:"Approved sheets contain no usable score data."};
 
-  students.sort((a,b)=>{
-    if(b.mainAverage!==a.mainAverage) return b.mainAverage-a.mainAverage;
-    return String(a.studentName).localeCompare(String(b.studentName));
+  students.sort((a,b)=>b.mainAverage-a.mainAverage || String(a.studentName).localeCompare(String(b.studentName)));
+  let previous=null, rank=0;
+  students.forEach((student,index)=>{
+    if(previous===null || student.mainAverage!==previous) rank=index+1;
+    student.rank=rank;
+    previous=student.mainAverage;
   });
-
-  /*
-    Competition ranking:
-    1, 2, 2, 4
-    Students with equal main averages share the same rank.
-  */
-  let previous=null;
-  let rank=0;
-  students.forEach((s,index)=>{
-    if(previous===null || s.mainAverage!==previous) rank=index+1;
-    s.rank=rank;
-    previous=s.mainAverage;
-  });
-
   const classAverage=students.reduce((a,b)=>a+b.mainAverage,0)/students.length;
-  const honorCount=students.filter(s=>s.honor).length;
-  const passCount=students.filter(s=>s.passed).length;
-
+  const presentPeriods=[...new Set(approved.map(sheet=>String(sheet.period||"").trim()))];
+  const missingPeriods=periods.filter(period=>!presentPeriods.includes(period));
+  const rosterCount=emergencyRoster.filter(student=>normalize(student.class||student.className||student.grade)===normalize(meta.className)).length;
   return {
-    meta,
-    students,
-    totalStudents:students.length,
-    classAverage:Number(classAverage.toFixed(1)),
-    honorStudents:honorCount,
-    passCount,
-    failCount:students.length-passCount,
-    sourceSheetIds:approved.map(s=>s.docId),
-    sourceSheetCount:approved.length,
+    meta,students,totalStudents:students.length,classAverage:Number(classAverage.toFixed(1)),
+    honorStudents:students.filter(student=>student.honor).length,
+    passCount:students.filter(student=>student.passed).length,
+    failCount:students.filter(student=>!student.passed).length,
+    sourceSheetIds:approved.map(sheet=>sheet.docId),sourceSheetCount:approved.length,
     academicYear:getReportYear(meta.className,approved),
-    generatedBy:{
-      uid:adminUser?.uid || adminUser?.userId || "",
-      name:adminUser?.name || "Administrator"
-    }
+    isPartialReport:true,isIncompleteSnapshot:true,
+    registeredStudentCount:rosterCount,omittedRosterCount:Math.max(0,rosterCount-students.length),
+    missingPeriods,
+    coverageNote:"Final academic record created from available fully approved grade sheets only. Students without matching approved grades and periods without approved sheets are omitted. Averages, ranks and honors reflect only included students and grades.",
+    generatedBy:{uid:adminUser?.uid || adminUser?.userId || "",name:adminUser?.name || "Administrator"}
   };
 }
 
@@ -1193,7 +1138,7 @@ function renderPreview(){
 
   const meta=currentPreview.meta;
   $("previewDescription").textContent =
-    `${meta.className} • ${meta.type==="period"?meta.period:meta.type==="semester"?meta.semester:"Full Year"} • ${currentPreview.totalStudents} ${currentPreview.isIncompleteSnapshot?"students in final emergency snapshot":"complete student records"}.`;
+    `${meta.className} • ${meta.type==="period"?meta.period:meta.type==="semester"?meta.semester:"Full Year"} • ${currentPreview.totalStudents} students with approved grades.`;
 
   renderPreviewRows();
   $("createBtn").disabled=false;
@@ -1347,7 +1292,7 @@ async function createFinalReport(){
         sourceCollection:"Grades",
         sourceSheetIds:currentPreview.sourceSheetIds,
         sourceSheetCount:currentPreview.sourceSheetCount,
-        sourceRule:"Only fully approved grade sheets; every required period must be present for every included student.",
+        sourceRule:currentPreview.coverageNote || "Only fully approved grade sheets are included; missing students and periods are omitted.",
 
         rankingRule:"Competition ranking by mainAverage descending; equal averages share the same rank.",
         honorRule:{
@@ -1365,7 +1310,7 @@ async function createFinalReport(){
     showBanner(
       "success",
       "Academic report created successfully.",
-      "This finalized record is now ready to feed report cards, honor listings and other academic pages."
+      currentPreview.isPartialReport ? "The final academic record was saved using available approved grades only. Students without matching grades were omitted; averages, ranks and honors reflect this partial snapshot." : "This finalized record is now ready to feed report cards, honor listings and other academic pages."
     );
 
     currentPreview=null;
