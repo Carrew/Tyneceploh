@@ -929,12 +929,12 @@ async function createEmergencyRecord(){
     return;
   }
   const allowed=confirm(
-    'ALLOW creation of an INCOMPLETE emergency class record?\\n\\n'+
-    data.className+' · '+data.period+'\\n'+
-    data.totalStudents+' students with matching grade entries\\n'+
-    data.gradeDocumentCount+' existing grade documents\\n\\n'+
-    'This snapshot may not contain every student. Students without a matching grade entry will be left out.\\n'+
-    'Only existing submitted grades will be saved. No missing scores will be invented.\\n\\n'+
+    'ALLOW creation of an INCOMPLETE emergency class record?\n\n'+
+    data.className+' · '+data.period+'\n'+
+    data.totalStudents+' students with matching grade entries\n'+
+    data.gradeDocumentCount+' existing grade documents\n\n'+
+    'This snapshot may not contain every student. Students without a matching grade entry will be left out.\n'+
+    'Only existing submitted grades will be saved. No missing scores will be invented.\n\n'+
     'Choose OK/Allow to save this incomplete record. Choose Cancel to stop.'
   );
   if(!allowed)return;
