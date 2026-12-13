@@ -1186,14 +1186,14 @@ function renderPreview(){
 
   $("previewSection").classList.remove("hidden");
   $("studentCount").textContent=currentPreview.totalStudents;
-  $("classAverage").textContent=currentPreview.classAverage.toFixed(1)+"%";
+  $("classAverage").textContent=currentPreview.isIncompleteSnapshot||currentPreview.classAverage==null?"N/A":currentPreview.classAverage.toFixed(1)+"%";
   $("honorCount").textContent=currentPreview.honorStudents;
-  $("passCount").textContent=currentPreview.passCount;
-  $("failCount").textContent=currentPreview.failCount;
+  $("passCount").textContent=currentPreview.isIncompleteSnapshot?"—":currentPreview.passCount;
+  $("failCount").textContent=currentPreview.isIncompleteSnapshot?"—":currentPreview.failCount;
 
   const meta=currentPreview.meta;
   $("previewDescription").textContent =
-    `${meta.className} • ${meta.type==="period"?meta.period:meta.type==="semester"?meta.semester:"Full Year"} • ${currentPreview.totalStudents} complete student records.`;
+    `${meta.className} • ${meta.type==="period"?meta.period:meta.type==="semester"?meta.semester:"Full Year"} • ${currentPreview.totalStudents} ${currentPreview.isIncompleteSnapshot?"students in final emergency snapshot":"complete student records"}.`;
 
   renderPreviewRows();
   $("createBtn").disabled=false;
@@ -1220,9 +1220,9 @@ function renderPreviewRows(){
   $("previewBody").innerHTML=students.map(s=>{
     const subjectHtml=Object.entries(s.subjects).sort(([a],[b])=>a.localeCompare(b)).map(([subject,d])=>{
       const breakdown=d.breakdown.map(x=>
-        `<span class="${x.score>=70?"score-good":"score-low"}">${escapeHtml(x.period)}: ${x.score}</span>`
+        `<span class="${x.score==null?"":x.score>=70?"score-good":"score-low"}">${escapeHtml(x.period)}: ${x.score==null?"Not entered":x.score}</span>`
       ).join(" • ");
-      return `<div class="subject-item"><span>${escapeHtml(subject)} <small style="color:#777">Avg ${d.average}</small></span><span>${breakdown}</span></div>`;
+      return `<div class="subject-item"><span>${escapeHtml(subject)} <small style="color:#777">${d.average==null?"Avg N/A":"Avg "+d.average}</small></span><span>${breakdown}</span></div>`;
     }).join("");
 
     return `
