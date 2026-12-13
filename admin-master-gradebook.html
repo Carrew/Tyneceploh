@@ -709,7 +709,6 @@ async function loadStudents(){
   try{
     const { collection, getDocs } = firestoreCalls;
     const snap = await withTimeout(getDocs(collection(db,"users")), 10000, "Loading students");
-    const mine = null;
     students = [];
     snap.forEach(d => {
       const data = d.data();
