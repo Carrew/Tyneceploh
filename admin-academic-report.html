@@ -1115,7 +1115,7 @@ function validateAndBuild(meta){
     failCount:students.filter(student=>!student.passed).length,
     sourceSheetIds:approved.map(sheet=>sheet.docId),sourceSheetCount:approved.length,
     academicYear:getReportYear(meta.className,approved),
-    isPartialReport:true,isIncompleteSnapshot:true,
+    isPartialReport:true,
     registeredStudentCount:rosterCount,omittedRosterCount:Math.max(0,rosterCount-students.length),
     missingPeriods,
     coverageNote:"Final academic record created from available fully approved grade sheets only. Students without matching approved grades and periods without approved sheets are omitted. Averages, ranks and honors reflect only included students and grades.",
@@ -1292,6 +1292,10 @@ async function createFinalReport(){
         sourceCollection:"Grades",
         sourceSheetIds:currentPreview.sourceSheetIds,
         sourceSheetCount:currentPreview.sourceSheetCount,
+        isPartialReport:!!currentPreview.isPartialReport,
+        registeredStudentCount:currentPreview.registeredStudentCount ?? null,
+        omittedRosterCount:currentPreview.omittedRosterCount ?? null,
+        missingPeriods:currentPreview.missingPeriods || [],
         sourceRule:currentPreview.coverageNote || "Only fully approved grade sheets are included; missing students and periods are omitted.",
 
         rankingRule:"Competition ranking by mainAverage descending; equal averages share the same rank.",
@@ -1357,6 +1361,7 @@ function openSavedReport(report){
     sourceSheetIds:report.sourceSheetIds || [],
     sourceSheetCount:report.sourceSheetCount || 0,
     saved:true,
+    isPartialReport:!!report.isPartialReport,
     isIncompleteSnapshot:!!report.isIncompleteSnapshot
   };
   renderPreview();
