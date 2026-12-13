@@ -770,7 +770,6 @@ function createReportSheetHTML(reportMeta, student){
         <tr>
           <td><b>${subjName}</b></td>
           <td><span class="${colorClass}">${score}</span></td>
-          <td><span class="${colorClass}">${grade}</span></td>
           <td><span class="${colorClass}">${status}</span></td>
         </tr>
       `;
@@ -782,7 +781,6 @@ function createReportSheetHTML(reportMeta, student){
           <tr>
             <th>Subjects</th>
             <th>Score (%)</th>
-            <th>Grade</th>
             <th>Status</th>
           </tr>
         </thead>
@@ -817,7 +815,6 @@ function createReportSheetHTML(reportMeta, student){
         <div class="student-meta-box">
           <div><strong>Student Name:</strong> ${student.studentName}</div>
           <div><strong>Student ID:</strong> ${student.studentId || "N/A"}</div>
-          <div><strong>Class / Grade:</strong> ${reportMeta.class}</div>
           <div><strong>Main Term Average:</strong> <span class="${scoreColorClass(student.mainAverage)}">${student.mainAverage}</span></div>
           <div><strong>Class Rank:</strong> #${student.rank || "-"}</div>
           <div><strong>Honor Standing:</strong> ${student.honor ? `<span style="color:var(--green);font-weight:bold">${student.honor}</span>` : "Regular"}</div>
