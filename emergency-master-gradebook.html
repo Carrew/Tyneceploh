@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tyneceploh Emergency Master Gradebook</title>
+<style>
+:root{--wine:#790018;--pink:#ffd0dc;--ink:#171116;--muted:#756b72;--line:#e8dfe3;--paper:#fff;--bg:#f5f1f3;--green:#167a48}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,system-ui,Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#790018,#31000d);color:white;padding:24px max(18px,calc((100% - 1200px)/2));}header h1{margin:0;color:var(--pink);font-size:clamp(22px,4vw,32px)}header p{margin:6px 0 0;color:#f3dfe5;font-size:13px}
+main{max-width:1200px;margin:22px auto;padding:0 16px 48px}.panel{background:white;border:1px solid var(--line);border-radius:17px;padding:18px;margin-bottom:16px;box-shadow:0 7px 24px #3b00100b}
+h2{font-size:18px;margin:0 0 6px}.sub{font-size:12px;color:var(--muted);margin-bottom:15px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+label{display:block;font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#21171c;font:inherit;min-width:0}
+button{border:0;border-radius:10px;padding:11px 15px;font-weight:800;cursor:pointer}.primary{background:var(--wine);color:white}.soft{background:#f6e9ee;color:var(--wine)}.dark{background:#272027;color:white}.green{background:var(--green);color:white}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.inline{display:flex;gap:8px;align-items:end}.inline>*{flex:1}
+.toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:14px}
+table{border-collapse:collapse;width:100%;min-width:720px}th,td{padding:9px;border-bottom:1px solid var(--line);text-align:center;font-size:12px}th{background:#f8edf1;color:var(--wine);position:sticky;top:0}td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:1;min-width:170px}
+th:first-child{background:#f8edf1;z-index:2}td input{padding:8px 6px;text-align:center;min-width:68px}
+.subjectbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.tag{display:flex;gap:8px;align-items:center;background:#f8edf1;color:var(--wine);padding:6px 9px;border-radius:99px;font-size:12px;font-weight:700}.tag button{padding:0;background:none;color:#a20d37}
+.periods{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.periods .tag{background:#f0f2f7;color:#333}
+.notice{font-size:12px;color:var(--muted);line-height:1.5}.status{padding:11px 13px;border-radius:10px;background:#f3f6f3;color:#17663e;font-size:13px;margin-top:12px;display:none}.status.error{background:#fff0ef;color:#a12720;display:block}.status.ok{display:block}
+.saved-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.saved{border:1px solid var(--line);border-radius:12px;padding:13px}.saved b{display:block}.saved small{color:var(--muted)}.saved .actions{margin-top:9px}
+.printhead{display:none}
+@media(max-width:700px){.grid{grid-template-columns:1fr 1fr}main{padding:0 10px 35px}.panel{padding:14px}}
+@media print{body{background:white;color:#000}header,.no-print{display:none!important}main{max-width:none;margin:0;padding:0}.panel{border:0;box-shadow:none;padding:0;margin:0 0 12px}.printhead{display:block;text-align:center;margin-bottom:16px}.printhead h1{font-size:21px;margin:0}.printhead p{margin:4px 0;font-size:12px}.tablewrap{overflow:visible;border:1px solid #999}table{min-width:0;width:100%;font-size:10px}th,td{padding:5px;border:1px solid #aaa;font-size:10px}th{position:static;background:#eee!important;color:#000}td:first-child,th:first-child{position:static;background:#fff!important;color:#000}td input{border:0;padding:0;background:transparent;font-size:10px}.print-hide{display:none!important}}
+</style></head><body>
+<header><h1>Emergency Master Gradebook</h1><p>Tyneceploh Educational Foundation · Direct semester record and printout</p></header>
+<main>
+<section class="panel no-print">
+ <h2>Semester record</h2><div class="sub">One saved record per class, semester and academic year. Enter each subject score under its period. No sign-in, approval or access key.</div>
+ <div class="grid">
+  <div><label>Class / Grade</label><input id="className" placeholder="e.g. Grade 9"></div>
+  <div><label>Semester</label><select id="semester"><option>First Semester</option><option>Second Semester</option><option>Third Semester</option></select></div>
+  <div><label>Academic year</label><input id="year" placeholder="e.g. 2026–2027"></div>
+ </div>
+ <div style="margin-top:16px"><label>Periods included in this semester</label><div class="inline"><input id="periodInput" placeholder="e.g. 1st Period"><button class="soft" id="addPeriod">Add period</button></div><div class="periods" id="periodTags"></div></div>
+ <div style="margin-top:16px"><label>Subjects</label><div class="inline"><input id="subjectInput" placeholder="e.g. Mathematics"><button class="soft" id="addSubject">Add subject</button></div><div class="subjectbar" id="subjectTags"></div></div>
+ <div style="margin-top:16px"><label>Add students</label><div class="inline"><input id="studentId" placeholder="Student ID"><input id="studentName" placeholder="Full name"><button class="soft" id="addStudent">Add student</button></div><p class="notice">You can add students one by one, or paste a roster below using one line per student: Student ID, Full Name.</p><textarea id="roster" rows="3" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit" placeholder="STU001, Jane Doe&#10;STU002, John Doe"></textarea><button class="soft" id="importRoster" style="margin-top:8px">Import roster</button></div>
+</section>
+<section class="panel">
+ <div class="printhead"><h1>TYNECEPLOH EDUCATIONAL FOUNDATION</h1><p>SEMESTER ACADEMIC GRADE REPORT</p><p id="printMeta"></p></div>
+ <div class="toolbar"><div><h2>Student subject scores</h2><div class="sub" id="tableSub">Add periods, subjects and students to begin entering grades.</div></div><div class="no-print actions" style="margin:0"><button class="soft" id="addEmptyRow">＋ Add student</button></div></div>
+ <div class="tablewrap"><table id="gradeTable"><thead></thead><tbody></tbody></table></div>
+ <div class="actions no-print"><button class="primary" id="save">Save semester record</button><button class="dark" id="print">Print semester report</button><button class="soft" id="refresh">Refresh saved records</button></div><div id="status" class="status"></div>
+</section>
+<section class="panel no-print"><h2>Saved semester records</h2><div class="sub">Open a saved class and semester to review, update or print the exact stored record.</div><div id="saved" class="saved-list">Loading records…</div></section>
+<p class="notice no-print">Emergency notice: this page and its API are public. Anyone with the address can read, overwrite or submit grade records. Keep the link within the school and replace this temporary workflow with authenticated access after the emergency.</p>
+</main>
+<script>
+const API="https://tyneceploh-emergency-records-api.www-sandicarrew.workers.dev";
+let periods=["1st Period","2nd Period","3rd Period","Semester Exam"],subjects=["Mathematics","English","Science"],students=[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const key=(p,s)=>p+"::"+s;
+function msg(t,bad=false){$("status").textContent=t;$("status").className="status "+(bad?"error":"ok")}
+function renderTags(){$("periodTags").innerHTML=periods.map((p,i)=>'<span class="tag">'+esc(p)+' <button data-rp="'+i+'">×</button></span>').join("");$("subjectTags").innerHTML=subjects.map((s,i)=>'<span class="tag">'+esc(s)+' <button data-rs="'+i+'">×</button></span>').join("");}
+function renderTable(){
+ $("tableSub").textContent=students.length+" students · "+subjects.length+" subjects · "+periods.length+" periods";
+ const head='<tr><th>Student</th>'+periods.flatMap(p=>subjects.map(s=>'<th>'+esc(s)+'<small style="display:block;font-weight:500">'+esc(p)+'</small></th>')).join("")+'</tr>';
+ $("gradeTable").querySelector("thead").innerHTML=head;
+ $("gradeTable").querySelector("tbody").innerHTML=students.length?students.map((st,i)=>'<tr><td><b>'+esc(st.studentName)+'</b><small style="display:block;color:#777">'+esc(st.studentId)+'</small></td>'+periods.flatMap(p=>subjects.map(s=>{let k=key(p,s),v=st.scores?.[k]??"";return '<td><input type="number" min="0" max="100" step="0.1" value="'+esc(v)+'" data-st="'+i+'" data-key="'+esc(k)+'" aria-label="'+esc(st.studentName+" "+p+" "+s)+'"></td>'})).join("")+'</tr>').join(""):'<tr><td colspan="'+(1+periods.length*subjects.length)+'">Add at least one student, period and subject.</td></tr>';
+ $("printMeta").textContent=[$("className").value,$("semester").value,$("year").value].filter(Boolean).join(" · ");
+}
+function addStudent(id,name){id=id.trim();name=name.trim();if(!id||!name)return;if(students.some(s=>s.studentId===id)){msg("Student ID already exists in this gradebook.",true);return}students.push({studentId:id,studentName:name,scores:{}});renderTable();}
+function payload(){return {className:$("className").value.trim(),semester:$("semester").value,academicYear:$("year").value.trim(),periods,subjects,students};}
+async function load(){try{let r=await fetch(API+"/master-gradebooks");if(!r.ok)throw Error("Could not load records");let d=await r.json();$("saved").innerHTML=(d.gradebooks||[]).length?(d.gradebooks||[]).map((g,i)=>'<div class="saved"><b>'+esc(g.className)+' · '+esc(g.semester)+'</b><small>'+esc(g.academicYear)+' · '+g.students.length+' students · '+g.periods.length+' periods</small><div class="actions"><button class="soft" data-open="'+i+'">Open</button><button class="dark" data-print="'+i+'">Print</button></div></div>').join(""):'No saved semester records yet.';$("saved").dataset.records=JSON.stringify(d.gradebooks||[]);}catch(e){$("saved").textContent="Could not load saved records: "+e.message}}
+function openRecord(g){$("className").value=g.className;$("semester").value=g.semester;$("year").value=g.academicYear;periods=g.periods||[];subjects=g.subjects||[];students=g.students||[];renderTags();renderTable();msg("Loaded saved semester record. Changes are not saved until you press Save.");window.scrollTo({top:0,behavior:"smooth"});}
+$("addPeriod").onclick=()=>{let v=$("periodInput").value.trim();if(v&&!periods.includes(v)){periods.push(v);$("periodInput").value="";renderTags();renderTable()}};
+$("addSubject").onclick=()=>{let v=$("subjectInput").value.trim();if(v&&!subjects.includes(v)){subjects.push(v);$("subjectInput").value="";renderTags();renderTable()}};
+$("addStudent").onclick=()=>{addStudent($("studentId").value,$("studentName").value);$("studentId").value="";$("studentName").value="";};
+$("importRoster").onclick=()=>{let n=0;for(let line of $("roster").value.split(/\r?\n/)){let a=line.split(",");if(a.length>=2){let before=students.length;addStudent(a.shift().trim(),a.join(",").trim());if(students.length>before)n++}}$("roster").value="";msg(n+" students imported.");};
+$("addEmptyRow").onclick=()=>{let id="STU"+String(students.length+1).padStart(3,"0");addStudent(id,"New student");};
+$("periodTags").onclick=e=>{let i=e.target.dataset.rp;if(i!==undefined){periods.splice(Number(i),1);renderTags();renderTable()}};
+$("subjectTags").onclick=e=>{let i=e.target.dataset.rs;if(i!==undefined){subjects.splice(Number(i),1);renderTags();renderTable()}};
+$("gradeTable").addEventListener("input",e=>{let t=e.target;if(t.dataset.st===undefined)return;let v=t.value;if(v!==""&&(Number(v)<0||Number(v)>100)){t.setCustomValidity("Score must be between 0 and 100");t.reportValidity();return}t.setCustomValidity("");students[Number(t.dataset.st)].scores[t.dataset.key]=v===""?"":Number(v);});
+$("save").onclick=async()=>{let b=payload();if(!b.className||!b.academicYear||!b.periods.length||!b.subjects.length||!b.students.length){msg("Complete class, year, periods, subjects and at least one student before saving.",true);return}try{let r=await fetch(API+"/master-gradebooks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}),d=await r.json();if(!r.ok)throw Error(d.error||"Save failed");msg("Semester gradebook saved directly to Cloudflare. This is the report record.");await load()}catch(e){msg("Save failed: "+e.message,true)}};
+$("print").onclick=()=>{renderTable();window.print()};
+$("refresh").onclick=load;
+$("saved").addEventListener("click",e=>{let records=JSON.parse($("saved").dataset.records||"[]");if(e.target.dataset.open!==undefined)openRecord(records[Number(e.target.dataset.open)]);if(e.target.dataset.print!==undefined){openRecord(records[Number(e.target.dataset.print)]);setTimeout(()=>window.print(),100)}});
+renderTags();renderTable();load();
+</script></body></html>
