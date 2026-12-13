@@ -763,7 +763,6 @@ function createReportSheetHTML(reportMeta, student){
         const periodMatch = data.breakdown.find(b => b.period === reportMeta.period);
         if(periodMatch) score = periodMatch.score;
       }
-      const grade = calculateGrade(score);
       const status = getStatus(score);
       const colorClass = scoreColorClass(score);
 
