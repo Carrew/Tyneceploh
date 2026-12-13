@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#800000">
+<title>Emergency Single Student Record | Tyneceploh</title>
+<style>
+:root{--maroon:#800000;--pink:#ffc0cb;--bg:#09090d;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.12);--muted:rgba(255,255,255,.62);--green:#27ae60;--orange:#f39c12}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(circle at 8% 0%,#2a0016 0,transparent 32%),radial-gradient(circle at 100% 100%,#26000e 0,transparent 30%),var(--bg)}
+button,input,select{font:inherit}button{cursor:pointer}.header{padding:23px 18px;background:linear-gradient(135deg,#800000,#26000f);box-shadow:0 18px 55px #0006}.wrap{width:min(1100px,calc(100% - 28px));margin:22px auto 50px}.head{width:min(1100px,100%);margin:auto}.head h1{margin:0;color:var(--pink);font-size:clamp(23px,4vw,32px)}.head p{margin:5px 0 0;color:#ffffffb8;font-size:13px}.tag{display:inline-block;margin-top:12px;padding:6px 10px;border-radius:99px;background:#f39c1226;color:#ffd18a;font-size:10px;font-weight:900;letter-spacing:.05em;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:19px;box-shadow:0 18px 55px #0005}.panel h2{margin:0;color:var(--pink);font-size:18px}.sub{margin:5px 0 17px;color:var(--muted);font-size:12px;line-height:1.5}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{display:block;margin-bottom:6px;color:var(--muted);font-size:10px;font-weight:850;text-transform:uppercase}input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:#ffffff0d;color:#fff;outline:none}input:focus,select:focus{border-color:var(--pink);box-shadow:0 0 0 3px #ffc0cb20}select option{background:#171219}.section{margin-top:19px;padding-top:16px;border-top:1px solid var(--line)}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.section-head strong{font-size:13px}.smallbtn,.btn{border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:#fff;background:#ffffff0d;font-weight:800;font-size:12px}.btn-primary{width:100%;border:0;border-radius:12px;padding:13px 15px;color:#fff;background:linear-gradient(135deg,#800000,#b00055);font-weight:900}.subject-row{display:grid;grid-template-columns:1fr 120px 38px;gap:8px;margin:8px 0}.subject-row button{border:1px solid #ff8d8460;border-radius:9px;background:#c0392b22;color:#ffaaa2;font-weight:900}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat{padding:14px;border:1px solid var(--line);border-radius:14px;background:#ffffff08}.stat small{display:block;color:var(--muted);font-size:10px;font-weight:800;text-transform:uppercase}.stat strong{display:block;margin-top:5px;color:var(--pink);font-size:25px}.notice{margin-top:13px;padding:12px;border:1px solid #f39c1245;border-radius:12px;background:#f39c1210;color:#ffd18a;font-size:11px;line-height:1.55}.status{margin:14px 0;padding:12px 14px;border-radius:12px;font-size:12px;line-height:1.5;display:none}.status.show{display:block}.status.ok{background:#27ae6020;border:1px solid #27ae6060;color:#8df0b0}.status.err{background:#c0392b20;border:1px solid #c0392b60;color:#ffaaa2}.status.info{background:#2980b920;border:1px solid #2980b960;color:#9bd6ff}.history{display:grid;gap:9px}.history-item{padding:12px;border:1px solid var(--line);border-radius:12px;background:#ffffff06}.history-item strong{font-size:13px}.meta{margin-top:4px;color:var(--muted);font-size:10px;line-height:1.5}.pill{display:inline-block;margin-top:7px;padding:5px 8px;border-radius:99px;background:#f39c1226;color:#ffd18a;font-size:9px;font-weight:900}.keyrow{display:grid;grid-template-columns:1fr auto;gap:8px}.foot{margin-top:18px;text-align:center;color:#ffffff66;font-size:10px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}@media(max-width:560px){.fields{grid-template-columns:1fr}.subject-row{grid-template-columns:1fr 88px 34px}.wrap{width:calc(100% - 18px)}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<header class="header"><div class="head"><h1>Emergency Academic Record</h1><p>Tyneceploh Educational Foundation · Single Student Final Record</p><span class="tag">Emergency recovery · Firestore independent</span></div></header>
+<main class="wrap">
+<div id="status" class="status"></div>
+<div class="grid">
+<section class="panel">
+<h2>1. Student information</h2><p class="sub">Create one student's record at a time. Enter the verified grade information available to you.</p>
+<div class="fields">
+<div class="field"><label>Student full name</label><input id="studentName" placeholder="Enter student name" autocomplete="name"></div>
+<div class="field"><label>Student ID</label><input id="studentId" placeholder="Enter student ID"></div>
+<div class="field"><label>Class</label><input id="className" placeholder="e.g. Grade 9"></div>
+<div class="field"><label>Report type</label><select id="reportType"><option value="period">Period report</option><option value="semester">Semester report</option><option value="yearly">Yearly report</option></select></div>
+<div class="field"><label>Period / semester</label><input id="periodLabel" placeholder="e.g. 1st Period / Semester 1"></div>
+<div class="field"><label>Academic year</label><input id="academicYear" placeholder="e.g. 2026–2027"></div>
+</div>
+<div class="section">
+<div class="section-head"><strong>2. Subject grades</strong><button class="smallbtn" id="addSubject" type="button">+ Add subject</button></div>
+<div id="subjects">
+<div class="subject-row"><input class="subject-name" placeholder="Subject name"><input class="subject-score" type="number" min="0" max="100" step="0.01" placeholder="Score %"><button type="button" aria-label="Remove subject" class="remove-subject">×</button></div>
+</div>
+<p class="sub" style="margin:8px 0 0">Enter percentages from verified grade sheets. The average is calculated from the subjects entered above.</p>
+</div>
+<div class="section">
+<div class="section-head"><strong>3. Admin confirmation</strong></div>
+<div class="fields">
+<div class="field"><label>Prepared by</label><input id="createdBy" placeholder="Administrator name"></div>
+<div class="field"><label>Emergency access code</label><input id="adminKey" type="password" placeholder="Enter Cloudflare admin code" autocomplete="off"></div>
+</div>
+<div class="notice"><b>Important:</b> This is a recovery copy, not an official Firestore-synced report. The record is clearly marked <b>Pending Firestore Sync</b> until an authorized administrator reconciles it with the main system.</div>
+<button id="saveBtn" class="btn-primary" style="margin-top:15px">Save Emergency Student Record</button>
+</div>
+</section>
+<aside class="panel">
+<h2>Final record preview</h2><p class="sub">A live calculation before saving.</p>
+<div class="stats">
+<div class="stat"><small>Subjects entered</small><strong id="subjectCount">0</strong></div>
+<div class="stat"><small>Overall average</small><strong id="average">—</strong></div>
+</div>
+<div class="notice" style="margin-top:14px"><b>Recovery storage:</b><br>Cloudflare D1 · <span style="color:#fff">tyneceploh-emergency-academic-records</span><br>Independent of the Firestore quota.</div>
+<div class="section"><div class="section-head"><strong>Saved emergency records</strong><button class="smallbtn" id="refreshBtn" type="button">Refresh</button></div><div id="history" class="history"><div class="meta">Enter the access code, then refresh to load records.</div></div></div>
+</aside>
+</div>
+<div class="foot">Tyneceploh · Emergency Academic Data Recovery · Private administrative use</div>
+</main>
+<script>
+const API="https://tyneceploh-emergency-records-api.www-sandicarrew.workers.dev";
+const $=id=>document.getElementById(id);
+function message(type,text){const el=$("status");el.className="status show "+type;el.textContent=text;}
+function rows(){return [...document.querySelectorAll(".subject-row")];}
+function calc(){const vals=rows().map(r=>({subject:r.querySelector(".subject-name").value.trim(),score:Number(r.querySelector(".subject-score").value)})).filter(x=>x.subject&&Number.isFinite(x.score)&&x.score>=0&&x.score<=100);const avg=vals.length?vals.reduce((s,x)=>s+x.score,0)/vals.length:null;$("subjectCount").textContent=vals.length;$("average").textContent=avg===null?"—":avg.toFixed(2)+"%";return {vals,avg};}
+function addRow(){const row=document.createElement("div");row.className="subject-row";row.innerHTML='<input class="subject-name" placeholder="Subject name"><input class="subject-score" type="number" min="0" max="100" step="0.01" placeholder="Score %"><button type="button" aria-label="Remove subject" class="remove-subject">×</button>';$("subjects").appendChild(row);row.querySelectorAll("input").forEach(i=>i.addEventListener("input",calc));row.querySelector("button").addEventListener("click",()=>{row.remove();calc();});}
+document.querySelectorAll(".subject-name,.subject-score").forEach(i=>i.addEventListener("input",calc));
+document.querySelector(".remove-subject").addEventListener("click",e=>{if(rows().length>1){e.target.closest(".subject-row").remove();calc();}});
+$("addSubject").addEventListener("click",addRow);
+function access(){return $("adminKey").value.trim();}
+async function api(path,options={}){const response=await fetch(API+path,{...options,headers:{"Content-Type":"application/json","X-Admin-Key":access(),...(options.headers||{})}});const data=await response.json().catch(()=>({error:"Invalid server response"}));if(!response.ok)throw new Error(data.error||"Cloudflare request failed");return data;}
+async function loadHistory(){if(!access()){message("err","Enter the Cloudflare emergency access code first.");return;}try{const data=await api("/records");$("history").innerHTML=data.records.length?data.records.map(r=>{let grades=[];try{grades=JSON.parse(r.grade_data_json||"[]");}catch{}return '<div class="history-item"><strong>'+esc(r.student_name)+'</strong><div class="meta">'+esc(r.student_id)+' · '+esc(r.class_name)+'<br>'+esc(r.report_type)+' · '+esc(r.period_label||"Period not specified")+'<br>Average: '+Number(r.overall_average).toFixed(2)+'% · '+new Date(r.created_at).toLocaleString()+'</div><span class="pill">PENDING FIRESTORE SYNC</span></div>';}).join(""):'<div class="meta">No emergency records saved yet.</div>';}catch(e){$("history").innerHTML='<div class="meta">'+esc(e.message)+'</div>';message("err",e.message);}}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("refreshBtn").addEventListener("click",loadHistory);
+$("saveBtn").addEventListener("click",async()=>{const {vals,avg}=calc();const payload={student_name:$("studentName").value.trim(),student_id:$("studentId").value.trim(),class_name:$("className").value.trim(),report_type:$("reportType").value,period_label:$("periodLabel").value.trim(),academic_year:$("academicYear").value.trim(),overall_average:avg,grade_data:vals,created_by:$("createdBy").value.trim()||"Administrator"};if(!payload.student_name||!payload.student_id||!payload.class_name||avg===null||!vals.length){message("err","Complete the student details and enter at least one valid subject grade.");return;}if(vals.some(x=>x.score<0||x.score>100)){message("err","Subject scores must be between 0 and 100.");return;}if(!access()){message("err","Enter the Cloudflare emergency access code.");return;}const btn=$("saveBtn");btn.disabled=true;btn.textContent="Saving to Cloudflare D1…";try{const result=await api("/records",{method:"POST",body:JSON.stringify(payload)});message("ok","Saved to Cloudflare D1. Record ID: "+result.id+". Status: Pending Firestore Sync.");await loadHistory();}catch(e){message("err","Save failed: "+e.message+". Your form entries are still here; do not refresh until you have copied them.");}finally{btn.disabled=false;btn.textContent="Save Emergency Student Record";}});
+calc();
+</script>
+</body>
+</html>
