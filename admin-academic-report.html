@@ -259,7 +259,7 @@ td{background:rgba(255,255,255,.018);vertical-align:top}
       <span class="badge warn">Never treated as a final report</span>
     </div>
     <div class="help" style="margin:0 0 14px">
-      This creates a clearly marked snapshot in <b>incomplete_class_records</b>. It includes registered students and any existing grade submissions, identifies missing students and periods, and never invents scores. It does not publish report cards, rankings, or honor lists.
+      This creates a clearly marked snapshot in <b>incomplete_class_records</b>. It saves only students who have matching grade entries for the selected class and period. Students with no matching grade entry may be absent from this emergency snapshot. Missing scores are never invented, and this does not publish report cards, rankings, or honor lists.
     </div>
     <div class="emergency-grid">
       <div class="field"><label for="emergencyClass">Class</label><select id="emergencyClass"><option value="">Loading classes…</option></select></div>
@@ -269,9 +269,9 @@ td{background:rgba(255,255,255,.018);vertical-align:top}
     <div class="field" style="margin-top:12px"><label for="emergencyReason">Emergency explanation (required)</label><input id="emergencyReason" maxlength="500" placeholder="Explain why an incomplete record must be created now…"></div>
     <div class="emergency-actions">
       <button id="emergencyPreviewBtn" class="secondary">Preview class coverage</button>
-      <button id="emergencyCreateBtn" class="primary" style="width:auto;margin:0" disabled>Create Emergency Record</button>
+      <button id="emergencyCreateBtn" class="primary" style="width:auto;margin:0">Allow & Save Incomplete Record</button>
     </div>
-    <div id="emergencyPreview" class="emergency-preview">Choose a class and period, then preview coverage. Nothing is saved during preview.</div>
+    <div id="emergencyPreview" class="emergency-preview">Choose a class and period. You can preview first, or use Allow & Save to review the confirmation prompt and save the available student entries directly.</div>
     <div class="emergency-list" id="emergencyRecords"><div class="empty">Loading emergency records…</div></div>
   </section>
 
@@ -829,52 +829,120 @@ function buildEmergencySnapshot(){
   const reason=String($("emergencyReason").value||"").trim();
   const academicYear=String($("emergencyYear").value||"").trim()||null;
   if(!className||!period||reason.length<8) throw new Error("Select a class and period, and provide an emergency explanation of at least 8 characters.");
-  const matches=allGrades.filter(g=>normalize(g.class||g.className)===normalize(className)&&String(g.period||"").trim()===period&&(!academicYear||String(getSheetYear(g)||"")===academicYear));
-  const roster=emergencyRoster.filter(s=>normalize(s.class||s.className||s.grade)===normalize(className));
+
+  // Emergency snapshots intentionally include only students with an actual
+  // matching grade document. The class roster is not treated as proof of a
+  // submitted grade and students without a matching submission are omitted.
+  const matches=allGrades.filter(g=>
+    normalize(g.class||g.className)===normalize(className) &&
+    String(g.period||"").trim()===period &&
+    (!academicYear||String(getSheetYear(g)||"")===academicYear)
+  );
+  if(!matches.length) throw new Error("No grade entries exist for this class and period. Nothing was saved.");
+
   const students=new Map();
-  for(const s of roster){
-    const key=emergencyStudentIdentity({...s,class:s.class||s.className||s.grade});
-    if(!students.has(key)) students.set(key,{studentId:s.studentId||s.studentID||s.userId||s.uid||null,studentName:emergencyName(s),class:className,rosterVerified:true,gradeSheets:[]});
-  }
   for(const sheet of matches){
     const key=emergencyStudentIdentity(sheet);
-    if(!students.has(key)) students.set(key,{studentId:sheet.studentId||sheet.studentID||null,studentName:sheet.studentName||"Student not matched to roster",class:className,rosterVerified:false,gradeSheets:[]});
+    if(!key) continue;
+    if(!students.has(key)){
+      students.set(key,{
+        studentId:sheet.studentId||sheet.studentID||sheet.userId||sheet.uid||null,
+        studentName:sheet.studentName||"Student name unavailable",
+        class:className,
+        rosterVerified:emergencyRoster.some(s=>
+          emergencyStudentIdentity({...s,class:s.class||s.className||s.grade})===key &&
+          normalize(s.class||s.className||s.grade)===normalize(className)
+        ),
+        gradeSheets:[]
+      });
+    }
     const entry=students.get(key);
     entry.gradeSheets.push({
       sourceDocumentId:sheet.docId,
       status:sheet.status||"unknown",
-      grades:(Array.isArray(sheet.grades)?sheet.grades:[]).map(g=>({subject:g.subject||"",score:safeNumber(g.score),status:g.status||sheet.status||"unknown",feedback:g.feedback||""}))
+      grades:(Array.isArray(sheet.grades)?sheet.grades:[]).map(g=>({
+        subject:g.subject||"",
+        score:safeNumber(g.score),
+        status:g.status||sheet.status||"unknown",
+        feedback:g.feedback||""
+      }))
     });
   }
-  const rows=[...students.values()].map(s=>{
-    const gradeItems=s.gradeSheets.flatMap(x=>x.grades);
-    return {...s,submittedSubjects:gradeItems.length,approvedSubjects:gradeItems.filter(g=>normalize(g.status)==="approved").length,missingSubmission:s.gradeSheets.length===0};
+
+  const rows=[...students.values()].map(student=>{
+    const gradeItems=student.gradeSheets.flatMap(x=>x.grades);
+    return {
+      ...student,
+      submittedSubjects:gradeItems.length,
+      approvedSubjects:gradeItems.filter(g=>normalize(g.status)==="approved").length,
+      missingSubmission:false
+    };
   }).sort((a,b)=>a.studentName.localeCompare(b.studentName));
-  const missing=rows.filter(x=>x.missingSubmission).length;
-  const partial=rows.filter(x=>!x.missingSubmission&&x.approvedSubjects<x.submittedSubjects).length;
-  return {className,period,academicYear,reason,students:rows,registeredStudentCount:roster.length,gradeDocumentCount:matches.length,totalStudents:rows.length,missingSubmissionCount:missing,partialApprovalCount:partial,completeApprovedCount:rows.filter(x=>!x.missingSubmission&&x.approvedSubjects===x.submittedSubjects&&x.submittedSubjects>0).length};
+
+  const partial=rows.filter(x=>x.approvedSubjects<x.submittedSubjects).length;
+  return {
+    className,period,academicYear,reason,students:rows,
+    registeredStudentCount:emergencyRoster.filter(s=>normalize(s.class||s.className||s.grade)===normalize(className)).length,
+    gradeDocumentCount:matches.length,
+    totalStudents:rows.length,
+    missingSubmissionCount:0,
+    partialApprovalCount:partial,
+    completeApprovedCount:rows.filter(x=>x.submittedSubjects>0&&x.approvedSubjects===x.submittedSubjects).length,
+    omittedRosterCount:Math.max(0,emergencyRoster.filter(s=>normalize(s.class||s.className||s.grade)===normalize(className)).length-rows.filter(x=>x.rosterVerified).length)
+  };
+}
+function renderEmergencyPreview(d){
+  $("emergencyPreview").innerHTML=
+    '<b>'+escapeHtml(d.className)+' · '+escapeHtml(d.period)+'</b><br>'+
+    d.totalStudents+' students with matching grade entries · '+d.gradeDocumentCount+
+    ' existing grade documents · '+d.completeApprovedCount+
+    ' with all submitted subjects approved · '+d.partialApprovalCount+
+    ' with pending/rejected/unapproved subjects.<br>'+
+    '<span style="color:#ffc56b">This may not include every student. Students without a matching grade entry are omitted. Missing scores remain blank.</span>';
 }
 function previewEmergencyRecord(){
   try{
     emergencyPreviewData=buildEmergencySnapshot();
-    const d=emergencyPreviewData;
-    $("emergencyPreview").innerHTML='<b>'+escapeHtml(d.className)+' · '+escapeHtml(d.period)+'</b><br>'+d.totalStudents+' students in snapshot · '+d.gradeDocumentCount+' existing grade documents · '+d.completeApprovedCount+' students with all submitted subjects approved · '+d.partialApprovalCount+' with pending/rejected/unapproved subjects · '+d.missingSubmissionCount+' with no grade submission.<br><span style="color:#ffc56b">Missing scores remain blank. This is an incomplete emergency record, not an official academic report.</span>';
-    $("emergencyCreateBtn").disabled=false;
-  }catch(e){emergencyPreviewData=null;$("emergencyCreateBtn").disabled=true;$("emergencyPreview").textContent=e.message;}
+    renderEmergencyPreview(emergencyPreviewData);
+  }catch(e){
+    emergencyPreviewData=null;
+    $("emergencyPreview").textContent=e.message;
+  }
 }
 async function loadEmergencyRecords(){
   try{
     const snap=await getDocs(collection(db,"incomplete_class_records"));
     const rows=snap.docs.map(d=>({docId:d.id,...d.data()})).sort((a,b)=>Number(b.createdAt?.seconds||0)-Number(a.createdAt?.seconds||0)).slice(0,12);
-    $("emergencyRecords").innerHTML=rows.length?'<strong style="font-size:12px">Recent emergency records</strong>'+rows.map(r=>'<div class="emergency-item"><strong>'+escapeHtml(r.class||"Unknown class")+' · '+escapeHtml(r.period||"Period not set")+'</strong><div class="record-meta">'+Number(r.totalStudents||0)+' students · '+Number(r.missingSubmissionCount||0)+' without submissions · '+escapeHtml(formatTimestamp(r.createdAt))+'</div><div class="record-meta">Status: INCOMPLETE · '+escapeHtml(r.reason||"No reason supplied")+'</div></div>').join(""):'<div class="empty">No emergency class records have been created.</div>';
+    $("emergencyRecords").innerHTML=rows.length?'<strong style="font-size:12px">Recent emergency records</strong>'+rows.map(r=>'<div class="emergency-item"><strong>'+escapeHtml(r.class||"Unknown class")+' · '+escapeHtml(r.period||"Period not set")+'</strong><div class="record-meta">'+Number(r.totalStudents||0)+' students with matching entries · '+Number(r.omittedRosterCount||0)+' roster students omitted · '+escapeHtml(formatTimestamp(r.createdAt))+'</div><div class="record-meta">Status: INCOMPLETE · '+escapeHtml(r.reason||"No reason supplied")+'</div></div>').join(""):'<div class="empty">No emergency class records have been created.</div>';
   }catch(e){$("emergencyRecords").innerHTML='<div class="empty">Emergency record history is unavailable. Check Firestore permissions.</div>';}
 }
 async function createEmergencyRecord(){
-  if(emergencyBusy||!emergencyPreviewData)return;
-  const data=emergencyPreviewData;
-  if(!confirm('Create a clearly marked INCOMPLETE emergency class record for '+data.className+' · '+data.period+'? This will not create a final report.'))return;
-  emergencyBusy=true;$("emergencyCreateBtn").disabled=true;
-  setLoading(true,"Creating emergency class record…","Saving the roster and existing grades as an incomplete snapshot.");
+  if(emergencyBusy)return;
+  let data;
+  try{
+    // Rebuild immediately before saving so the snapshot uses the latest
+    // grade data loaded on this page, not an old preview.
+    data=buildEmergencySnapshot();
+  }catch(e){
+    emergencyPreviewData=null;
+    showBanner("error","Emergency record was not created.",e.message);
+    return;
+  }
+  const allowed=confirm(
+    'ALLOW creation of an INCOMPLETE emergency class record?\\n\\n'+
+    data.className+' · '+data.period+'\\n'+
+    data.totalStudents+' students with matching grade entries\\n'+
+    data.gradeDocumentCount+' existing grade documents\\n\\n'+
+    'This snapshot may not contain every student. Students without a matching grade entry will be left out.\\n'+
+    'Only existing submitted grades will be saved. No missing scores will be invented.\\n\\n'+
+    'Choose OK/Allow to save this incomplete record. Choose Cancel to stop.'
+  );
+  if(!allowed)return;
+
+  emergencyBusy=true;
+  $("emergencyCreateBtn").disabled=true;
+  $("emergencyPreviewBtn").disabled=true;
+  setLoading(true,"Creating emergency class record…","Saving only students with matching grade entries.");
   try{
     const stamp=Date.now();
     const id=["emergency",normalize(data.academicYear||"current"),normalize(data.className),normalize(data.period),String(stamp)].map(x=>x.replace(/[^a-z0-9]+/g,"-")).join("__");
@@ -883,23 +951,43 @@ async function createEmergencyRecord(){
       const old=await tx.get(ref);
       if(old.exists())throw new Error("This emergency record already exists. Refresh and retry.");
       tx.set(ref,{
-        schemaVersion:1,recordType:"emergency_incomplete_class_record",status:"INCOMPLETE",isFinal:false,
-        class:data.className,period:data.period,academicYear:data.academicYear,
-        reason:data.reason,students:data.students,totalStudents:data.totalStudents,
-        registeredStudentCount:data.registeredStudentCount,gradeDocumentCount:data.gradeDocumentCount,
-        missingSubmissionCount:data.missingSubmissionCount,partialApprovalCount:data.partialApprovalCount,
+        schemaVersion:2,
+        recordType:"emergency_incomplete_class_record",
+        status:"INCOMPLETE",
+        isFinal:false,
+        class:data.className,
+        period:data.period,
+        academicYear:data.academicYear,
+        reason:data.reason,
+        students:data.students,
+        totalStudents:data.totalStudents,
+        registeredStudentCount:data.registeredStudentCount,
+        omittedRosterCount:data.omittedRosterCount,
+        gradeDocumentCount:data.gradeDocumentCount,
+        missingSubmissionCount:data.missingSubmissionCount,
+        partialApprovalCount:data.partialApprovalCount,
         completeApprovedCount:data.completeApprovedCount,
-        sourceCollection:"Grades",sourceRule:"Snapshot of existing grade submissions only; missing grades are not inferred or invented.",
+        inclusionRule:"Only students with at least one matching grade document for this class and period are included. This snapshot may not contain every enrolled student.",
+        sourceCollection:"Grades",
+        sourceRule:"Snapshot of existing grade submissions only; missing grades are not inferred or invented.",
         generatedBy:{uid:adminUser?.uid||adminUser?.userId||"",name:adminUser?.name||"Administrator",role:"admin"},
-        createdAt:serverTimestamp(),createdAtClient:stamp
+        createdAt:serverTimestamp(),
+        createdAtClient:stamp
       });
     });
-    showBanner("success","Emergency incomplete class record created.","Saved separately from academic_reports. It cannot be mistaken for a finalized report.");
-    emergencyPreviewData=null;$("emergencyCreateBtn").disabled=true;
-    $("emergencyPreview").textContent="Record saved. Preview again to create another emergency snapshot.";
+    showBanner("success","Emergency incomplete class record created.",data.totalStudents+" students with matching grade entries were saved. Students without matching entries were not added.");
+    emergencyPreviewData=null;
+    $("emergencyPreview").textContent="Record saved. Preview again or create another emergency snapshot when needed.";
     await loadEmergencyRecords();
-  }catch(e){console.error(e);showBanner("error","Emergency record was not created.",e.message||"Check Firestore permissions.");$("emergencyCreateBtn").disabled=false;}
-  finally{emergencyBusy=false;setLoading(false);}
+  }catch(e){
+    console.error(e);
+    showBanner("error","Emergency record was not created.",e.message||"Check Firestore permissions.");
+  }finally{
+    emergencyBusy=false;
+    $("emergencyCreateBtn").disabled=false;
+    $("emergencyPreviewBtn").disabled=false;
+    setLoading(false);
+  }
 }
 
 function formatTimestamp(value){
