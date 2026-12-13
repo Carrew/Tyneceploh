@@ -777,7 +777,7 @@ function renderReportList(){
             <div class="record-meta">${students} students • ${honors} honor</div>
           </div>
           <div>
-            <span class="badge '+${r.isEmergency?"warn":"good"}+'">${r.isEmergency?"Final emergency snapshot":"Finalized"}</span>
+            <span class="badge ${r.isEmergency?"warn":"good"}">${r.isEmergency?"Final emergency snapshot":"Finalized"}</span>
             <div class="record-meta">${escapeHtml(date)}</div>
           </div>
           <button class="secondary" data-view-report="${escapeHtml(r.docId)}">View</button>
@@ -913,7 +913,7 @@ async function loadEmergencyRecords(){
   try{
     const snap=await getDocs(collection(db,"academic_reports"));
     const rows=snap.docs.map(d=>({docId:d.id,...d.data()})).filter(r=>r.recordType==="emergency_incomplete_class_record").sort((a,b)=>Number(b.generatedAt?.seconds||0)-Number(a.generatedAt?.seconds||0)).slice(0,12);
-    $("emergencyRecords").innerHTML=rows.length?'<strong style="font-size:12px">Recent emergency final records</strong>'+rows.map(r=>'<div class="emergency-item"><strong>'+escapeHtml(r.class||"Unknown class")+' · '+escapeHtml(r.period||"Period not set")+'</strong><div class="record-meta">'+Number(r.totalStudents||0)+' students with matching entries · '+Number(r.omittedRosterCount||0)+' roster students omitted · '+escapeHtml(formatTimestamp(r.createdAt))+'</div><div class="record-meta">Status: FINAL EMERGENCY SNAPSHOT · '+escapeHtml(r.reason||"No reason supplied")+'</div></div>').join(""):'<div class="empty">No emergency final records have been created.</div>';
+    $("emergencyRecords").innerHTML=rows.length?'<strong style="font-size:12px">Recent emergency final records</strong>'+rows.map(r=>'<div class="emergency-item"><strong>'+escapeHtml(r.class||"Unknown class")+' · '+escapeHtml(r.period||"Period not set")+'</strong><div class="record-meta">'+Number(r.totalStudents||0)+' students with matching entries · '+Number(r.omittedRosterCount||0)+' roster students omitted · '+escapeHtml(formatTimestamp(r.generatedAt))+'</div><div class="record-meta">Status: FINAL EMERGENCY SNAPSHOT · '+escapeHtml(r.reason||"No reason supplied")+'</div></div>').join(""):'<div class="empty">No emergency final records have been created.</div>';
   }catch(e){$("emergencyRecords").innerHTML='<div class="empty">Emergency final record history is unavailable. Check academic_reports permissions.</div>';}
 }
 async function createEmergencyRecord(){
