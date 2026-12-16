@@ -247,8 +247,7 @@ td.missing .cell{border-color:rgba(243,156,18,.55)}
 td.invalid .cell,td.rejected .cell{border-color:var(--red);background:rgba(192,57,43,.14)}
 td.ok .cell{border-color:rgba(39,174,96,.45)}
 .ret{font-size:11px;color:#ff938a;margin-top:4px;max-width:150px}
-small.tag{display:block;margin-top:3px;font-size:10px;color:var(--muted)}
-.th-sub{display:block;font-weight:500;font-size:11px;opacity:.75}
+small.tag{display:block;margin-top:3px;font-size:10px;color:var(--muted)}.th-sub{display:block;font-weight:500;font-size:11px;opacity:.75}
 .th-rm{border:0;background:none;color:#ff8b82;font-size:11px;padding:2px 0;text-decoration:underline}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:14px;z-index:50}
 .modal[hidden]{display:none}
@@ -353,11 +352,13 @@ tbody tr:hover td:not(.sticky){background:rgba(255,192,203,.07)}
 
   <section id="sheetPanel" class="panel sheet-panel locked">
     <div class="sheet-toolbar">
+      <div class="actions" style="margin:0;align-items:center"><button id="addSubjectBtn" class="btn btn-primary" type="button">＋ Add Subject</button></div>
       <div>
         <h2>Grade Entry</h2>
         <div class="panel-sub" id="hint">Select a class and period to begin.</div>
       </div>
       <div class="sheet-summary">
+        <div class="pill">Class average: <b id="classAverage">—</b></div>
         <div class="pill">Students: <b id="sStudents">0</b></div>
         <div class="pill">Subjects: <b id="sSubjects">0</b></div>
         <div class="pill">Completed: <b id="sDone">0</b></div>
@@ -387,7 +388,6 @@ tbody tr:hover td:not(.sticky){background:rgba(255,192,203,.07)}
     </div>
 
     <div class="actions">
-      <button id="addSubjectBtn" class="btn btn-primary" type="button">＋ Add Subject</button>
       <button id="saveDraftBtn" class="btn btn-dark" type="button">Save Draft</button>
       <button id="submitBtn" class="btn btn-green" type="button">Save Grades to Master Sheet</button>
       <button id="clearBtn" class="btn btn-outline" type="button">Discard Draft</button>
@@ -497,8 +497,7 @@ tbody tr:hover td:not(.sticky){background:rgba(255,192,203,.07)}
       window.showBanner('error', 'The page is taking too long to load your data.', {
         id:'watchdog',
         detail:'Check your internet connection and reload the page.',
-        actionLabel:'Reload',
-        onAction:function(){ location.reload(); },
+        actionLabel:'Reload',        onAction:function(){ location.reload(); },
         sticky:true
       });
       var meta = document.getElementById('teacherMeta');
@@ -520,6 +519,7 @@ const gbHead = $("gbHead"), gbBody = $("gbBody");
 
 let students = [], classStudents = [], sheets = [];
 let subjects = [], scores = {}, server = {}, reserved = {}, failedMap = {};
+let sheetsLoaded = false;
 let user = null, db = null, firebaseReady = false, busy = false, dirty = false;
 let curClass = "", curPeriod = "";
 const firestoreCalls = {};
@@ -706,6 +706,11 @@ async function retryConnection(){
 async function loadStudents(){
   classSel.innerHTML = `<option value="">Loading classes...</option>`;
   if(!firebaseReady){ classSel.innerHTML = `<option value="">Unavailable — check connection</option>`; return; }
+  if(students.length){
+    const mine = assignedClasses();
+    classSel.innerHTML = `<option value="">Select class</option>` + mine.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)} (${students.filter(s => s.class === c).length} students)</option>`).join("");
+    return;
+  }
   try{
     const { collection, getDocs } = firestoreCalls;
     const snap = await withTimeout(getDocs(collection(db,"users")), 10000, "Loading students");
@@ -730,12 +735,15 @@ async function loadStudents(){
   }
 }
 
-async function loadSheets(){
-  const { collection, getDocs, query, where } = firestoreCalls;
+async function loadSheets(force = false){
+  if(sheetsLoaded && !force) return sheets;
+  const { collection, getDocs } = firestoreCalls;
   const snap = await withTimeout(getDocs(collection(db,"Grades")), 12000, "Loading grade sheets");
   sheets = [];
   snap.forEach(d => sheets.push({ ...d.data(), docId:d.id }));
   sheets.sort((a,b) => Number(a.updatedAt || a.createdAt || 0) - Number(b.updatedAt || b.createdAt || 0));
+  sheetsLoaded = true;
+  return sheets;
 }
 
 async function loadRecentSheets(){
@@ -747,8 +755,7 @@ async function loadRecentSheets(){
     renderRecentSheets(sheets.slice().reverse());
   }catch(err){
     container.innerHTML = `<div class="notice">Recent submissions could not be loaded.</div>`;
-    window.showBanner('error', 'Recent grade sheets could not be loaded.',
-      { id:'recent-error', detail:isPerm(err) ? 'Please sign in again and make sure you are using a teacher account.' : 'Please check your connection and try again.',
+    window.showBanner('error', 'Recent grade sheets could not be loaded.',      { id:'recent-error', detail:isPerm(err) ? 'Please sign in again and make sure you are using a teacher account.' : 'Please check your connection and try again.',
         actionLabel:isPerm(err) ? 'Go to login' : 'Retry',
         onAction:() => { if(isPerm(err)){ location.href = "login.html"; } else { window.dismissBanner('recent-error'); loadRecentSheets(); } } });
   }
@@ -934,7 +941,7 @@ function renderHead(){
     const done = classStudents.filter(s => checkScore(valOf(s.userId,sub.key)) === "ok").length;
     const submitted = classStudents.some(s => svOf(s.userId,sub.key));
     return `<th>${escapeHtml(sub.name)}<span class="th-sub">${done}/${classStudents.length} entered</span>${submitted ? "" : `<button type="button" class="th-rm" data-rm="${escapeHtml(sub.key)}">Remove</button>`}</th>`;
-  }).join("")}<th>Status</th></tr>`;
+  }).join("")}<th>Average</th><th>Status</th></tr>`;
   $("chips").innerHTML = subjects.map(sub => {
     const done = classStudents.filter(s => checkScore(valOf(s.userId,sub.key)) === "ok").length;
     const submitted = classStudents.some(s => svOf(s.userId,sub.key));
@@ -970,16 +977,21 @@ function renderBody(){
         : sv ? `<small class="tag">${sv.status === "resubmitted" ? "Resubmitted" : "Submitted"}</small>` : "";
       return `<td data-label="${escapeHtml(sub.name)}" class="${cellCls(sid,k)}"><div class="cw"><input class="cell" inputmode="decimal" autocomplete="off" data-sid="${escapeHtml(sid)}" data-k="${escapeHtml(k)}" value="${escapeHtml(v)}" aria-label="${escapeHtml(s.name || sid)} – ${escapeHtml(sub.name)}">${tag}</div></td>`;
     }).join("");
-    return `<tr><td class="sticky"><div class="stu"><span class="av">${escapeHtml(initials(s.name))}</span><div><b>${escapeHtml(s.name || "Unnamed")}</b><small>${escapeHtml(sid)}</small></div></div></td>${cells}<td class="rowstat" data-label="Status">${rowText(sid)}</td></tr>`;
+    return `<tr><td class="sticky"><div class="stu"><span class="av">${escapeHtml(initials(s.name))}</span><div><b>${escapeHtml(s.name || "Unnamed")}</b><small>${escapeHtml(sid)}</small></div></div></td>${cells}<td class="student-average" data-label="Average">${studentAverage(sid)}</td><td class="rowstat" data-label="Status">${rowText(sid)}</td></tr>`;
   }).join("");
 }
+function studentAverage(sid){
+  const values = subjects.map(sub => valOf(sid,sub.key)).filter(v => checkScore(v) === "ok").map(Number);
+  return values.length ? (values.reduce((a,b)=>a+b,0)/values.length).toFixed(2) + "%" : "—";
+}
 function summary(){
-  let done = 0, miss = 0, bad = 0;
+  let done = 0, miss = 0, bad = 0, scoreTotal = 0, scoreCount = 0;
   classStudents.forEach(s => subjects.forEach(x => {
-    const c = checkScore(valOf(s.userId,x.key));
-    if(c === "ok") done++; else if(c === "missing") miss++; else bad++;
+    const value = valOf(s.userId,x.key), c = checkScore(value);
+    if(c === "ok"){ done++; scoreTotal += Number(value); scoreCount++; } else if(c === "missing") miss++; else bad++;
   }));
   const total = done + miss + bad;
+  $("classAverage").textContent = scoreCount ? (scoreTotal / scoreCount).toFixed(2) + "%" : "—";
   $("sStudents").textContent = classStudents.length;
   $("sSubjects").textContent = subjects.length;
   $("sDone").textContent = done;
@@ -998,19 +1010,22 @@ gbBody.addEventListener("input", e => {
   delete failedMap[sid];
   i.closest("td").className = cellCls(sid,k);
   i.closest("tr").querySelector(".rowstat").innerHTML = rowText(sid);
+  i.closest("tr").querySelector(".student-average").textContent = studentAverage(sid);
   renderHead(); summary();
 });
 gbBody.addEventListener("keydown", e => {
   const i = e.target.closest(".cell");
   if(!i) return;
-  let step = 0;
-  if(e.key === "ArrowDown" || (e.key === "Enter" && !e.shiftKey)) step = 1;
-  if(e.key === "ArrowUp" || (e.key === "Enter" && e.shiftKey)) step = -1;
-  if(!step) return;
-  e.preventDefault();
-  const col = [...gbBody.querySelectorAll(".cell")].filter(c => c.dataset.k === i.dataset.k);
-  const next = col[col.indexOf(i) + step];
-  if(next){ next.focus(); next.select(); }
+  const row = i.closest("tr"), cells = [...row.querySelectorAll(".cell")], colIndex = cells.indexOf(i);
+  let target = null;
+  if(e.key === "ArrowLeft" && colIndex > 0) target = cells[colIndex - 1];
+  if(e.key === "ArrowRight" && colIndex < cells.length - 1) target = cells[colIndex + 1];
+  if(e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter"){
+    const direction = e.key === "ArrowUp" || (e.key === "Enter" && e.shiftKey) ? -1 : 1;
+    const nextRow = direction > 0 ? row.nextElementSibling : row.previousElementSibling;
+    if(nextRow){ const key = i.dataset.k; target = [...nextRow.querySelectorAll(".cell")].find(cell => cell.dataset.k === key) || null; }
+  }
+  if(target){ e.preventDefault(); target.focus(); target.select(); }
 });
 gbHead.addEventListener("click", async e => {
   const b = e.target.closest("[data-rm]");
@@ -1029,11 +1044,14 @@ gbHead.addEventListener("click", async e => {
 
 async function addSubject(){
   if(busy) return;
-  const sugg = new Set([...(Array.isArray(user.subjects) ? user.subjects : []),
+  let savedSubjects = [];
+  try{ savedSubjects = JSON.parse(localStorage.getItem("tefPermanentSubjects:" + user.userId) || "[]"); }catch(e){}
+  const sugg = new Set([...(Array.isArray(user.subjects) ? user.subjects : []), ...savedSubjects,
     ...sheets.flatMap(sh => (Array.isArray(sh.grades) ? sh.grades : []).map(g => cleanName(g.subject)))].filter(Boolean));
   const html = `<label for="subjInput">Subject name</label>
     <input id="subjInput" list="subjList" maxlength="60" placeholder="e.g. Mathematics" autocomplete="off">
     <datalist id="subjList">${[...sugg].map(n => `<option value="${escapeHtml(n)}">`).join("")}</datalist>
+    <label style="display:flex;align-items:center;gap:9px;text-transform:none;letter-spacing:0;color:var(--text);font-size:12px"><input id="saveSubjectPermanent" type="checkbox" style="width:auto;margin:0"> Save this subject permanently for future gradebooks</label>
     <div id="subjErr" class="err" role="alert"></div>`;
   const ok = await modal("Add subject", html, [
     { label:"Cancel", value:false },
@@ -1046,6 +1064,12 @@ async function addSubject(){
   ]);
   if(!ok) return;
   const name = cleanName($("subjInput").value), key = keyOf(name);
+  if($("saveSubjectPermanent").checked){
+    try{ const saved = JSON.parse(localStorage.getItem("tefPermanentSubjects:" + user.userId) || "[]");
+      if(!saved.some(n => keyOf(n) === key)) saved.push(name);
+      localStorage.setItem("tefPermanentSubjects:" + user.userId, JSON.stringify(saved));
+    }catch(e){ window.showBanner("warning","Subject added, but permanent saving is unavailable in this browser."); }
+  }
   subjects.push({ name, key });
   dirty = true; render();
   const first = [...gbBody.querySelectorAll(".cell")].find(c => c.dataset.k === key);
@@ -1167,6 +1191,7 @@ async function submitStudentGrades(student, studentScores) {
       semester,
       updatedAt: now
     });
+    Object.assign(existingSheet,{grades,gradeCount:grades.length,status,semester,updatedAt:now});
   } else {
     const sheetData = {
       sheetId: "GS-" + now.toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2,7).toUpperCase(),
@@ -1185,7 +1210,8 @@ async function submitStudentGrades(student, studentScores) {
       createdAt: now,
       updatedAt: now
     };
-    await addDoc(collection(db, "Grades"), sheetData);
+    const created = await addDoc(collection(db, "Grades"), sheetData);
+    sheets.push({ ...sheetData, docId:created.id });
   }
 }
 
@@ -1247,8 +1273,7 @@ async function submitAll(){
       await withTimeout(submitStudentGrades(student, studentScores), 15000, "Submitting " + (student.name || sid));
       delete failedMap[sid];
       oks.push(student);
-    } catch(e) {
-      bad.push(student);
+    } catch(e) {      bad.push(student);
       failedMap[sid] = isPerm(e) ? "not authorized" : errText(e);
     }
   }
