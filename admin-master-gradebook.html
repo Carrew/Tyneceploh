@@ -1254,7 +1254,7 @@ async function submitAll(){
   if(!go) return;
 
   setBusy(true, "Submitting...");
-  try{ await loadSheets(); }
+  try{ await loadSheets(true); }
   catch(err){
     setBusy(false);
     showMessage("Nothing was submitted: existing grade sheets could not be checked. Please try again.", "error");
